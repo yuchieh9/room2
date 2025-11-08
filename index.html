@@ -1,0 +1,1101 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Room2Music</title>
+  <style>
+    :root { --bg:#f8fafc; --fg:#0f172a; --muted:#475569; --card:#fff; --border:#e2e8f0; --accent:#0f172a; }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Noto Sans,"Helvetica Neue",Arial;color:var(--fg);background:linear-gradient(#fff,var(--bg))}
+    .container{max-width:1040px;margin:0 auto;padding:24px}
+    .hero{display:grid;grid-template-columns:1fr;gap:24px;padding:32px 0}
+    @media(min-width:900px){.hero{grid-template-columns:1fr 1fr;align-items:center}}
+    h1{font-size:clamp(28px,4vw,48px);margin:0 0 12px;font-weight:900}
+    p.lead{font-size:18px;color:var(--muted);line-height:1.7}
+    .btn{display:inline-flex;align-items:center;gap:8px;border-radius:16px;padding:12px 18px;text-align: center;text-decoration:none;font-weight:600;border:1px solid var(--border)}
+    .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+    .btn:hover{filter:brightness(.96)}
+    .btn[disabled]{opacity:.5;pointer-events:none}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+    .card.pad{padding:24px}
+    .imgbox{aspect-ratio:16/9;width:100%;overflow:hidden;border-radius:0;border:none}
+    .imgbox img{width:100%;height:100%;object-fit:cover;display:block}
+    .pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    .pill{border:1px solid var(--border);border-radius:999px;padding:4px 10px;font-size:12px;color:#334155;background:#f8fafc}
+
+    .progress{width:100%;height:8px;border-radius:999px;background:#e2e8f0;overflow:hidden}
+    .progress>div{height:100%;background:var(--accent);width:0%;transition:width .25s ease}
+
+    .options{display:grid;gap:12px}
+    .option{ text-align:left;border:1px solid var(--border);border-radius:16px;padding:14px;background:#fff;cursor:pointer;display:flex;gap:12px;align-items:flex-start;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+    .option:hover{border-color:#cbd5e1}
+    .option.selected{background:#0f172a;color:#fff;border-color:#0f172a}
+    .option .num{width:24px;height:24px;border-radius:50%;border:1px solid #cbd5e1;display:inline-flex;align-items:center;justify-content:center;font-size:12px;background:#f1f5f9;color:#334155;margin-top:2px}
+    .option.selected .num{background:#fff;color:#0f172a;border-color:transparent}
+
+    .quiz-nav{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:12px}
+
+    .result-grid{display:grid;gap:24px;grid-template-columns:1fr}
+    @media(min-width:900px){.result-grid{grid-template-columns:1fr 1fr}}
+    .teacher-photo{width:100%;height:260px;object-fit:cover;border-bottom:1px solid var(--border);display:block}
+    
+    .runner {
+      display:flex;
+      flex-direction: column;
+      align-items: center; 
+      text-align: center; 
+      gap: 8px; 
+    }
+
+    .runner img {
+      width: 90px;
+      height: 90px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3); 
+    }
+
+    .runner .name {
+      font-size: 18px; 
+      font-weight: 600;
+    }
+    .runner .muted {
+      font-size: 14px; 
+    }
+
+    .muted{color:var(--muted)}
+    .fade-enter{opacity:0;transform:translateX(24px)}
+    .fade-enter.active{opacity:1;transform:translateX(0);transition:all .2s ease}
+    .fade-exit{opacity:1;transform:translateX(0)}
+    .fade-exit.active{opacity:0;transform:translateX(-24px);transition:all .2s ease}
+
+    #topBio {
+      white-space: pre-line; 
+    }
+
+
+    body {
+      background: radial-gradient(circle at top, #1a1a2e, #0a0a0a 70%);
+      color: #fff;
+      font-family: "Noto Sans TC", sans-serif;
+    }
+
+
+
+
+    #successBubble {
+      position: fixed;
+      top: 30%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(1);
+      background: rgba(50, 205, 50, 0.9);
+      color: #fff;
+      padding: 15px 20px;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 600;
+      text-align: center;
+      opacity: 0;            
+      pointer-events: none;
+      z-index: 9999;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    @keyframes bubblePop {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50%      { transform: translate(-50%, -52%) scale(1.05); }
+    }
+
+    .chat-bubble {
+      position: fixed;
+      background: #fff;
+      color: #333;
+      font-size: 14px;
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      transform: translate(-50%, -100%);
+      transition: opacity 0.4s;
+      opacity: 1;
+      z-index: 9999;
+    }
+    .chat-bubble.fade-out { opacity: 0; }
+    .wave-char {
+      display: inline-block;
+      animation: wave 0.6s ease-in-out infinite;
+    }
+    @keyframes wave {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+
+    p, label, input, textarea {
+      color: #f5f5f5;
+    }
+    .muted {
+      color: #ccc !important;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+      color: #fff;
+    }
+
+    .btn.primary {
+      background: linear-gradient(90deg, #e91e63, #8e24aa);
+      color: #fff;
+      border: none;
+      box-shadow: 0 0 10px rgba(233,30,99,0.6);
+    }
+    .btn.primary:hover {
+      box-shadow: 0 0 16px rgba(233,30,99,0.9);
+      transform: scale(1.05);
+    }
+
+    .btn.second {
+      background: linear-gradient(45deg, #917884, #b4a5a0);
+      color: #fff;
+      border: none;
+      box-shadow: 0 0 10px rgba(255, 105, 180, 0.4);
+    }
+    .btn.second:hover {
+      box-shadow: 0 0 16px rgba(255, 105, 180, 0.6);
+      transform: translateY(-2px); 
+    }
+    #retryBtn:hover {
+      box-shadow: 0 0 16px rgba(120, 120, 120, 0.6);
+      transform: translateY(-2px);
+    }
+
+    .option {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+    }
+    .option:hover {
+      background: rgba(233,30,99,0.2);
+    }
+    .option.selected {
+      background: linear-gradient(90deg, #ff9a9e, #e91e63);
+      color: #fff;
+      font-weight: bold;
+    }
+
+    input, textarea {
+      color: #333; 
+    }
+
+    .action-buttons {
+      display: flex;
+      justify-content: center; 
+      gap: 16px; 
+      margin-top: 24px;
+      width: calc(100% - 40px); 
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .action-buttons .btn {
+      flex: 1;
+
+    }
+    @media (max-width: 768px) { 
+      .action-buttons {
+        flex-direction: column;
+        width: calc(100% - 40px); 
+        margin-left: 20px;
+        margin-right: 20px;
+      }
+      .action-buttons .btn {
+        flex: none; 
+        width: 100%; 
+        margin: 8px 0; 
+      }
+    }
+
+    #modalBackdrop {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 9998;
+      opacity: 0; pointer-events: none;
+      transition: opacity .2s ease;
+    }
+    #modalBackdrop.show { opacity: 1; pointer-events: auto; }
+
+    #successModal {
+      position: fixed; top: 50%; left: 50%;
+      transform: translate(-50%, -50%) scale(.98);
+      background: rgba(17,24,39,.95);           
+      border: 2px solid #fff;                   
+      border-radius: 16px;
+      padding: 20px 24px;
+      color: #fff;
+      max-width: 380px; width: calc(100% - 40px);
+      z-index: 9999;
+      box-shadow: 0 10px 30px rgba(0,0,0,.5);
+      opacity: 0; pointer-events: none;
+      transition: opacity .2s ease, transform .2s ease;
+    }
+    #successModal.show {
+      opacity: 1; pointer-events: auto;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    #successModal .title { font-weight: 800; font-size: 20px; margin: 0 0 6px; }
+    #successModal .message { margin: 0 0 16px; color: #eee; line-height: 1.6; }
+
+    #successModal .actions { display:flex; gap:10px; justify-content:flex-end; }
+    #successModal .btn.primary {
+      background: linear-gradient(90deg, #e91e63, #8e24aa);
+      color:#fff; border:none; box-shadow:0 0 10px rgba(233,30,99,0.6);
+    }
+    #successModal .btn.primary:hover {
+      box-shadow:0 0 16px rgba(233,30,99,0.9); transform: translateY(-1px);
+    }
+
+
+  </style>
+   <link rel="icon" href="data:,">
+</head>
+<body>
+  <div class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div>
+      <!--  <h1>Room2Music</h1>-->
+        <h1>貳館音樂</h1>
+          <p style="color: white;">找到你的樂器，遇見適合你的老師，讓音樂融入生活！<br>不論你的目標是什麼，我們都能為你精準配對最適合的老師與課程。</p>        <div style="display:flex;gap:12px;margin-top:16px">
+          <a href="#quiz" class="btn primary" id="startQuiz">開始 60 秒配對</a>
+          <a href="#contact" class="btn second">聯絡我們</a>
+        </div>
+      </div>
+      <div>
+        <div class="imgbox">
+          <img src="photo/room2logo.png" alt="Music classroom">
+        </div>
+        <div class="pills">
+          <span class="pill">電/木吉他</span><span class="pill">Bass</span><span class="pill">爵士鼓</span><span class="pill">兒童友善</span><span class="pill">檢定/比賽</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- About -->
+    <section id="about" class="card pad" style="margin:28px 0">
+      <h3 style="margin:0 0 10px;font-size:22px;font-weight:800">關於 Room2Music</h3>
+      <div style="line-height:1.7; color:#f5f5f5;">
+        <p style="font-weight:bold; font-size:18px;">
+          🎵貳館音樂：實現你的音樂夢想🎶
+        </p>
+        <p>
+          Room2Music致力於點燃每一位學員對音樂的熱情，猶如心臟般強而有力地鼓動著。
+        </p>
+        <p>
+          這裡提供多元化的音樂教學，從樂器入門到進階演奏，都能讓你找到屬於自己的節奏。不論你是想學習吉他、貝斯、爵士鼓，或是挑戰其他樂器，貳館音樂都將陪伴你探索音樂的無限可能。
+        </p>
+        <p style="font-weight:bold; margin-top:20px;">
+          📍我們的教學據點：
+        </p>
+        <ul style="list-style-type:none; padding:0; margin:0;">
+          <li>嘉義市東區學府路</li>
+          <li>台南市東寧路西段22號B1</li>
+          <li>高雄市新興區中正三路127號</li>
+        </ul>
+        <p style="margin-top:20px;">
+          方便你隨時加入我們的音樂大家庭。
+        </p>
+        <p style="font-weight:bold; margin-top:20px;">
+          ✨ 更多詳細內容，追蹤我們下列聯絡方式！隨時掌握最新課程資訊與活動動態！
+        </p>
+      </div>
+    </section>
+
+    <div id="modalBackdrop"></div>
+    <div id="successModal" role="dialog" aria-modal="true" aria-labelledby="successTitle">
+      <div class="title" id="successTitle">送出成功</div>
+      <p class="message" id="successMessage">恭喜你踏出音樂學習的第一步，請與我們聯絡後續的課程時間規劃！</p>
+      <div class="actions">
+        <button id="confirmModalBtn" class="btn primary">我知道了</button>
+      </div>
+    </div>
+
+    <!-- Quiz -->
+    <section id="quizSection" class="card pad" style="display:none">
+      <div style="margin-bottom:16px">
+        <div style="display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin-bottom:8px">
+          <span style="color: rgb(182, 181, 181);">進度</span><span style="color: rgb(182, 181, 181)" id="progressText" >1 / 11（0%）</span>
+        </div>
+      <div class="progress" style="background-color: #e0e0e0;">
+        <div id="progressBar" style="background-color: #a04857; width: 50%;"></div>
+      </div>
+      </div>
+      <div id="questionWrap"></div>
+      <div class="quiz-nav">
+        <button class="btn" id="prevBtn">上一題</button>
+        <button class="btn primary" id="nextBtn">下一題</button>
+      </div>
+    </section>
+
+    <!-- Result -->
+    <section id="resultSection" style="display:none; padding: 20px;">
+      <div style="max-width: 900px; margin: 0 auto; display:grid; gap:24px; grid-template-columns:1fr;">
+        <div class="card pad" style="text-align:center;">
+          <h3 style="margin:0 0 10px;font-size:24px;font-weight:700">最適合你的老師</h3>
+          <div id="topPhotoContainer" style="width: 100%; aspect-ratio: 4/3; margin-bottom: 16px; overflow: hidden; border-radius: 12px;">
+            <img id="topPhoto" src="" alt="最適合你的老師" loading="lazy"; style="width: 100%; height: 100%; object-fit: contain; background-color: #000;">
+          </div>
+          <h4 id="topName" style="margin:0 0 6px;font-size:24px;font-weight:800;"></h4>
+          <div id="topTags" class="pills" style="justify-content:center; margin-bottom: 20px;"></div>
+          <p id="topBio" class="muted" style="line-height:1.7;"></p>
+          <div class="action-buttons">
+            <!--<button class="btn primary" id="submitBtn" style="justify-content:center;">送出問卷</button>--> 
+            <button class="btn" id="retryBtn" style="justify-content:center;">重新測一次</button>
+          </div>    
+        </div>
+
+        <div class="card pad">
+          <h4 style="margin:0 0 10px;font-size:20px;font-weight:700">次佳人選</h4>
+          <p class="muted" style="font-size:12px;margin-top:12px">* 若最適合的時段滿班，以下老師也非常契合你的學習偏好。</p>
+
+          <div id="runnerList" style="display:flex;justify-content: space-around; align-items: flex-start;gap: 20px;"></div>
+        </div>
+      </div>
+    </section>
+
+    
+
+
+  </div>
+
+  <!-- 外部資料檔 -->
+  <script src="assets/quiz.js"></script>
+
+  <!-- 主程式 -->
+  <script>
+  const { questions, teachers } = window.quizData;
+
+  // ========= 狀態 =========
+  const $ = (s) => document.querySelector(s);
+  const quizSection = $('#quizSection');
+  const resultSection = $('#resultSection');
+  const startQuizBtn = $('#startQuiz');
+  const prevBtn = $('#prevBtn');
+  const nextBtn = $('#nextBtn');
+  const progressBar = $('#progressBar');
+  const progressText = $('#progressText');
+  const questionWrap = $('#questionWrap');
+
+  const total = questions.length;
+  let step = 0;       // 0=hero, 1=quiz, 2=result
+  let current = 0;    // 目前題號 index
+  // 答案陣列：單選存數字 index；複選存陣列 [index, index]；fields 題存成物件 {name: "...", ...}
+  let answers = questions.map(q => q.fields ? {} : (q.multiple ? [] : null));
+
+  // 樂器分流權重
+  const INSTRUMENT_WEIGHT_EXACT = 3;
+  const INSTRUMENT_WEIGHT_CROSS = 1;
+  const INSTRUMENT_PREF_BONUS   = 2;
+  const GUITAR_SET = new Set(["電吉他", "木吉他"]);
+
+  // === 動態偵測題目索引 ===
+  const INSTRUMENT_Q_INDEX = (() => {
+    const byFlag = questions.findIndex(q => q.isInstrument === true);
+    if (byFlag !== -1) return byFlag;
+    const byTitle = questions.findIndex(q => typeof q.title === 'string' && /樂器|instrument/i.test(q.title));
+    return byTitle !== -1 ? byTitle : 1; 
+  })();
+  const INSTRUMENT_Q_ID_STR = String(questions[INSTRUMENT_Q_INDEX]?.id);
+
+  const BASIC_Q_INDEX = questions.findIndex(q => String(q.id) === 'basic_Info');
+  const NOTE_Q_INDEX  = questions.findIndex(q => String(q.id) === 'note_field');
+
+  function getInstrumentAnswerIndex() {
+    return answers[INSTRUMENT_Q_INDEX];
+  }
+  function getInstrumentLabel() {
+    const idx = getInstrumentAnswerIndex();
+    return (idx != null) ? questions[INSTRUMENT_Q_INDEX].options[idx] : null;
+  }
+
+  // ========= UI =========
+  function showSection(which){
+    quizSection.style.display = which === 1 ? 'block' : 'none';
+    resultSection.style.display = which === 2 ? 'block' : 'none';
+    const about = document.getElementById('about');
+    if (about) about.style.display = (which === 0) ? 'block' : 'none';
+    step = which;
+  }
+
+  function updateProgress(){
+    const percent = Math.round(((current + 1) / total) * 100);
+    progressBar.style.width = percent + '%';
+    if (progressText) progressText.textContent = `${current + 1} / ${total}（${percent}%）`;
+  }
+
+  function renderQuestion() {
+    updateProgress();
+    const q = questions[current];
+    questionWrap.innerHTML = '';
+
+    // 重設「下一題」按鈕，避免殘留上一輪狀態或 onclick
+    const nextBtn = document.getElementById('nextBtn');
+    nextBtn.textContent = '下一題';
+    nextBtn.disabled = false;
+    nextBtn.onclick = next;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'fade-enter';
+
+    // ========= 有 fields 的題目（基本資料 / 備註） =========
+    if (q.fields) {
+      wrap.innerHTML = `
+        <h2 style="margin:0 0 12px;font-size:24px;font-weight:800;">${q.title}</h2>
+        <div style="display:grid;gap:16px;">
+          ${q.fields.map(f => {
+            if (f.type === "text") {
+              return `
+                <div>
+                  <label class="muted" style="font-size:14px">${f.label}</label>
+                  <input data-field="${f.id}" placeholder="${f.placeholder || ''}"
+                    style="margin-top:6px;width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border)"
+                    value="${answers[current]?.[f.id] ?? ''}">
+                </div>`;
+            } else if (f.type === "radio") {
+              const opts = (f.options || []).map(opt => {
+                const checked = answers[current]?.[f.id] === opt ? 'checked' : '';
+                return `<label><input type="radio" name="${f.id}" value="${opt}" data-field="${f.id}" ${checked}> ${opt}</label>`;
+              }).join('');
+              return `
+                <div>
+                  <label class="muted" style="font-size:14px">${f.label}</label>
+                  <div style="margin-top:6px;display:flex;gap:12px;flex-wrap:wrap;">${opts}</div>
+                </div>`;
+            } else if (f.type === "textarea") {
+              return `
+                <div>
+                  <label class="muted" style="font-size:14px">${f.label}</label>
+                  <textarea data-field="${f.id}" placeholder="${f.placeholder || ''}"
+                    style="margin-top:6px;width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border);height:120px">${answers[current]?.[f.id] ?? ''}</textarea>
+                </div>`;
+            }
+            return '';
+          }).join('')}
+        </div>
+      `;
+
+      // 同步輸入到 answers[current]
+      requestAnimationFrame(() => {
+        const inputs = wrap.querySelectorAll("[data-field]");
+        inputs.forEach(el => {
+          if (el.type === "radio") {
+            el.addEventListener("change", () => {
+              answers[current] = answers[current] || {};
+              answers[current][el.name] = el.value;
+            });
+          } else {
+            el.addEventListener("input", () => {
+              answers[current] = answers[current] || {};
+              answers[current][el.getAttribute("data-field")] = el.value;
+            });
+          }
+        });
+      });
+
+    // ========= 有 options 的題目 =========
+    } else if (q.options) {
+
+      // --- 特別處理：上課時段表格（Q7） ---
+      if (q.id === 7) {
+        const days = ["星期一","星期二","星期三","星期四","星期五","星期六","星期日"];
+        const times = ["10:00-13:00","13:00-15:00","15:00-18:00","18:00-21:30"];
+
+        wrap.innerHTML = `
+          <h2 style="margin:0 0 12px;font-size:24px;font-weight:800;">${q.title}</h2>
+          <table style="border-collapse:collapse;width:100%;text-align:center;color:#fff;">
+            <thead>
+              <tr>
+                <th style="border:1px solid #666;padding:8px;">時段 \\ 星期</th>
+                ${days.map(d=>`<th style="border:1px solid #666;padding:8px;">${d}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${times.map(t=>{
+                return `<tr>
+                  <td style="border:1px solid #666;padding:8px;">${t}</td>
+                  ${days.map((d,di)=>{
+                    const label = `${d}${t}`;
+                    const idx = q.options.indexOf(label);
+                    const disabled = (t==="10:00-13:00" && di<5); // 星期一~五早上禁用
+                    const selected = (answers[current]||[]).includes(idx);
+                    if (disabled) {
+                      return `<td style="border:1px solid #666;padding:6px;"></td>`;
+                    }
+                    return `<td style="border:1px solid #666;padding:6px;">
+                      <input type="checkbox" data-index="${idx}" ${selected?'checked':''}>
+                    </td>`;
+                  }).join('')}
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        `;
+
+        const inputs = wrap.querySelectorAll('input[type=checkbox]');
+        inputs.forEach(cb => {
+          cb.addEventListener('change', () => {
+            const i = Number(cb.getAttribute('data-index'));
+            const arr = Array.isArray(answers[current]) ? [...answers[current]] : [];
+            const pos = arr.indexOf(i);
+            if (cb.checked && pos === -1) arr.push(i);
+            else if (!cb.checked && pos !== -1) arr.splice(pos, 1);
+            answers[current] = arr;
+          });
+        });
+
+      // --- 一般選項題 ---
+      } else {
+        wrap.innerHTML = `
+          <h2 style="margin:0 0 12px;font-size:24px;font-weight:800;">${q.title}</h2>
+          <div class="options">
+            ${q.options.map((label, i) => `
+              <button class="option ${q.multiple
+                ? (answers[current]||[]).includes(i) ? 'selected' : ''
+                : (answers[current] === i ? 'selected' : '')}"
+                data-index="${i}">
+                <span class="num">${i+1}</span>
+                <span>${label}</span>
+              </button>
+            `).join('')}
+          </div>
+        `;
+
+        const optionButtons = wrap.querySelectorAll('.option');
+        optionButtons.forEach(btn => {
+          btn.addEventListener('click', () => {
+            const i = Number(btn.getAttribute('data-index'));
+            if (q.multiple) {
+              const arr = Array.isArray(answers[current]) ? [...answers[current]] : [];
+              const pos = arr.indexOf(i);
+              if (pos === -1) arr.push(i); else arr.splice(pos, 1);
+              answers[current] = arr;
+              btn.classList.toggle('selected');
+            } else {
+              answers[current] = i;
+              optionButtons.forEach(b => b.classList.remove('selected'));
+              btn.classList.add('selected');
+            }
+          });
+        });
+      }
+    }
+
+    questionWrap.appendChild(wrap);
+    requestAnimationFrame(() => { wrap.className = 'fade-enter active'; });
+
+    // 上一題按鈕顯示與否
+    prevBtn.style.visibility = (current === 0) ? 'hidden' : 'visible';
+
+      // ========= 最後一題（備註欄）改成送出問卷 =========
+      if (String(q.id) === 'note_field') {
+        const nextBtn = document.getElementById('nextBtn');
+        nextBtn.textContent = '送出問卷';
+
+        nextBtn.onclick = async () => {
+          // 確保備註同步回 answers
+          answers[current] = answers[current] || {};
+          const noteEl = document.querySelector('[data-field="note"]');
+          if (noteEl) {
+            answers[current].note = (noteEl.value || '').trim();
+          }
+
+          const payload = buildPayload();
+          console.log('送出問卷 payload =', payload);
+
+          nextBtn.disabled = true;
+          nextBtn.textContent = '傳送中...';
+
+          try {
+            // 使用 x-www-form-urlencoded，避免 CORS preflight
+            await fetch(GS_ENDPOINT, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+              },
+              body: 'data=' + encodeURIComponent(JSON.stringify(payload))
+            });
+
+            // ⚠ 不要去讀 res.text()，因為沒有 Access-Control-Allow-Origin，
+            //   讀取會被瀏覽器擋掉；但請求本身已成功送出 Apps Script。
+          } catch (err) {
+            console.error('送出失敗', err);
+            // 如果想提示使用者，可以加：
+            // showBubble('送出失敗，請稍後再試一次');
+          }
+
+          // 無論是否能讀回應，都顯示成功彈窗（你原本的 UX 設計）
+          showSuccessModal({
+            title: '送出成功',
+            message: '恭喜你踏出音樂學習的第一步，請與我們聯絡後續的課程時間規劃！',
+            onConfirm: () => {
+              renderResult();
+              showSection(2);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              nextBtn.disabled = false;
+              nextBtn.textContent = '送出問卷';
+            }
+          });
+        };
+
+        return; // 很重要：避免後面邏輯再改動 nextBtn
+      }
+
+  }
+
+
+  // ========= 驗證目前題目 =========
+  function validateCurrentQuestion() {
+    const q = questions[current];
+    const ans = answers[current];
+
+    // 若是最後一題（備註欄）不檢查
+    if (String(q.id) === 'note_field') return true;
+
+    // 🔹 表單題（有 fields）
+    if (q.fields) {
+      for (const f of q.fields) {
+        const val = ans?.[f.id];
+        if (!val || val.trim() === '') {
+          showBubble(`請填寫「${f.label}」喔`);
+          return false;
+        }
+      }
+      return true;
+    }
+
+
+
+    // 單選題
+    if (!q.multiple) {
+      if (ans === null || ans === undefined) {
+        showBubble('請先選一個答案再繼續吧');
+        return false;
+      }
+    }
+
+    // 複選題
+    if (q.multiple) {
+      if (!Array.isArray(ans) || ans.length === 0) {
+        showBubble('至少選一個選項才行喔');
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+   // ========= 成功傳送資料提示氣泡 =========
+  function showSuccessBubble(message) {
+    const bubble = document.getElementById('successBubble');
+    bubble.textContent = message;
+    bubble.style.opacity = '1';
+    bubble.style.transform = 'translate(-50%, -50%) scale(1.05)';
+    setTimeout(() => {
+      bubble.style.opacity = '0';
+      bubble.style.transform = 'translate(-50%, -50%) scale(0.95)';
+    }, 2000);
+  }
+
+  // ========= 提示氣泡 =========
+  function showBubble(text) {
+    const old = document.querySelector('.chat-bubble');
+    if (old) old.remove();
+
+    const bubble = document.createElement('div');
+    bubble.className = 'chat-bubble';
+    const chars = text.split('').map((ch, i) =>
+      `<span class="wave-char" style="animation-delay:${i * 0.05}s">${ch}</span>`
+    ).join('');
+
+    bubble.innerHTML = `
+      <div class="bubble-content">${chars}<span class="note">🎵</span></div>
+      <div class="bubble-tail"></div>
+    `;
+
+    document.body.appendChild(bubble);
+    const nextBtn = document.querySelector('#nextBtn');
+    const rect = nextBtn.getBoundingClientRect();
+    bubble.style.position = 'fixed';
+    bubble.style.left = `${rect.left + rect.width / 2}px`;
+    bubble.style.top = `${rect.top - 8}px`;
+    bubble.style.transform = 'translate(-50%, -100%)';
+
+    setTimeout(() => {
+      bubble.classList.add('fade-out');
+      setTimeout(() => bubble.remove(), 600);
+    }, 3000);
+  }
+
+    function showSuccessModal({ title = '送出成功', message = '恭喜你踏出音樂學習的第一步，請與我們聯絡後續的課程時間規劃！', onConfirm } = {}) {
+    let backdrop = document.getElementById('modalBackdrop');
+    let modal = document.getElementById('successModal');
+    let titleEl = document.getElementById('successTitle');
+    let msgEl = document.getElementById('successMessage');
+    let okBtn = document.getElementById('confirmModalBtn');
+
+    if (!backdrop || !modal || !okBtn) return;
+
+    if (titleEl) titleEl.textContent = title;
+    if (msgEl) msgEl.textContent = message;
+
+    // 顯示
+    backdrop.classList.add('show');
+    modal.classList.add('show');
+
+    const handleOk = () => {
+      backdrop.classList.remove('show');
+      modal.classList.remove('show');
+      okBtn.removeEventListener('click', handleOk);
+      if (typeof onConfirm === 'function') onConfirm();
+    };
+    okBtn.addEventListener('click', handleOk);
+
+    // 按 ESC 關閉（可選）
+    const escHandler = (e) => {
+      if (e.key === 'Escape') {
+        backdrop.classList.remove('show');
+        modal.classList.remove('show');
+        document.removeEventListener('keydown', escHandler);
+        okBtn.removeEventListener('click', handleOk);
+        if (typeof onConfirm === 'function') onConfirm();
+      }
+    };
+    document.addEventListener('keydown', escHandler);
+  }
+
+  // ========= 配對演算法 =========
+  function computeScores(){
+    const ansInstrumentIdx = getInstrumentAnswerIndex();
+    const instrumentLabel = getInstrumentLabel();
+    // 樂器分流權重
+    const INSTRUMENT_WEIGHT_EXACT = 3;
+    const INSTRUMENT_WEIGHT_CROSS = 1;
+    const INSTRUMENT_PREF_BONUS   = 2;
+    const GUITAR_SET = new Set(["電吉他", "木吉他"]);
+
+    const GENDER_WEIGHT   = 1; // 性別符合給幾分
+    const TIMESLOT_WEIGHT = 2; // 時段重疊的影響力（乘上重疊比例
+    // 候選老師
+    const candidates = teachers.filter(t => {
+      if (!instrumentLabel) return true;
+    // 老師的樂器欄位可能是字串或陣列
+    const teacherInstruments = Array.isArray(t.instrument)
+      ? t.instrument
+      : [t.instrument];
+
+    // 🎸 若學生選「電吉他」或「木吉他」，兩者互通
+    if (GUITAR_SET.has(instrumentLabel)) {
+      return teacherInstruments.some(i => GUITAR_SET.has(i));
+    }
+
+    // 其他樂器精準匹配
+    return teacherInstruments.includes(instrumentLabel);
+  });
+
+    const scoreList = candidates.map(t => {
+      let score = 0;
+
+      // 樂器加權
+    if (instrumentLabel) {
+      const teacherInstruments = Array.isArray(t.instrument)
+        ? t.instrument
+        : [t.instrument];
+
+      const isExact = teacherInstruments.includes(instrumentLabel);
+      const isGuitarCross =
+        GUITAR_SET.has(instrumentLabel) &&
+        teacherInstruments.some(i => GUITAR_SET.has(i));
+
+      if (isExact) {
+        score += INSTRUMENT_WEIGHT_EXACT;
+      } else if (isGuitarCross) {
+        score += INSTRUMENT_WEIGHT_CROSS;
+      }
+
+      // 偏好加成（老師偏好某樂器）
+      const prefInstrument = t.preferences?.[questions[INSTRUMENT_Q_INDEX].id];
+      if (prefInstrument && prefInstrument.includes(ansInstrumentIdx + 1)) {
+        score += INSTRUMENT_PREF_BONUS;
+      }
+    }
+
+      // 其他題（跳過樂器題）
+      questions.forEach((q, qi) => {
+        if (String(q.id) === INSTRUMENT_Q_ID_STR) return;
+
+        const rawPref = t.preferences?.[q.id];
+        const accept = Array.isArray(rawPref) ? rawPref
+                    : (rawPref != null ? [rawPref] : []);
+        if (accept.length === 0) return;
+
+        const ans = answers[qi];
+        if (q.fields) return; // fields 題（基本資料 / 備註）不進配對分數
+
+          // === 性別題特例處理 (id=9) ===
+        if (q.id === 9) {
+          const studentPrefLabel = q.options?.[ans]; 
+          const teacherGenderLabel = t.gender; 
+
+          if (studentPrefLabel === "都可以" || studentPrefLabel === teacherGenderLabel) {
+            score += GENDER_WEIGHT; 
+          }
+          return; 
+        }
+
+        // === 🔸 上課時段特例處理 (id=7) ===
+        if (q.id === 7) {
+          const studentSlots = ans || [];      // 學生選的時段索引陣列
+          const teacherSlots = accept || [];   // 老師可上課時段 
+          
+          // 計算交集數量
+          const overlap = studentSlots.filter(idx => teacherSlots.includes(idx + 1)).length;
+
+          // 計算比例 (例如有 3 個時段重疊就給 3/學生選的時段數)
+          const ratio = studentSlots.length > 0 ? overlap / studentSlots.length : 0;
+
+          // 給分 = 權重 * 重疊比例
+          score += TIMESLOT_WEIGHT * ratio; // ← 改這裡
+          return;          
+
+        }
+
+
+        if (q.multiple) {
+          (ans || []).forEach(idx => { if (accept.includes(idx + 1)) score += 1; });
+        } else {
+          if (ans != null && accept.includes(ans + 1)) score += 1;
+        }
+      });
+
+      return { id: t.id, score };
+    });
+
+    // === 分數高者優先；同分時依學生指定性別優先 ===
+    scoreList.sort((a, b) => {
+      const diff = b.score - a.score;
+      if (diff !== 0) return diff;
+
+      // 取得學生第9題（指定老師性別）的回答
+      const genderIndex = questions.findIndex(q => String(q.id) === '9');
+      const qGender = questions[genderIndex];
+      const ansIdx = answers[genderIndex];
+      const studentPref = qGender?.options?.[ansIdx]; // "男" / "女" / "都可以"
+
+      if (studentPref === '男' || studentPref === '女') {
+        const teacherA = teachers.find(t => t.id === a.id);
+        const teacherB = teachers.find(t => t.id === b.id);
+        if (teacherA && teacherB) {
+          if (teacherA.gender === studentPref && teacherB.gender !== studentPref) return -1;
+          if (teacherA.gender !== studentPref && teacherB.gender === studentPref) return 1;
+        }
+      }
+
+      return 0;
+    });
+    
+    return scoreList;
+  }
+
+  function renderResult(){
+    const ranking = computeScores();
+    const top = teachers.find(t => t.id === ranking[0]?.id);
+    const instrumentLabel = getInstrumentLabel();
+
+    const topPhoto = $('#topPhoto');
+    const topName = $('#topName');
+    const topBio  = $('#topBio');
+    const topTags = $('#topTags');
+
+    if (!top) {
+      if (topName) topName.textContent = '暫無對應老師';
+      if (topBio)  topBio.textContent  = instrumentLabel
+        ? `目前尚無「${instrumentLabel}」對應的老師，歡迎先留言，我們會協助安排或推薦。`
+        : '目前暫無推薦，請調整作答條件再試一次。';
+    }
+    const runners = ranking.slice(1,3).map(r => teachers.find(t => t.id === r.id));
+
+    topPhoto.src = top?.photo || 'https://placehold.co/600x400?text=No+Recommended+Teachers';
+    topPhoto.alt = top?.name || '最佳老師';
+    topName.textContent = top?.name || '暫無推薦';
+    topBio.textContent  = top
+      ? `授課樂器：${top.instrument}\n感謝填寫，我們會盡快安排課程並與你聯絡！`
+      : '請調整你的作答條件再試一次。';
+    topTags.innerHTML = '';
+    if (top){
+      ["#"+top.instrument, top.gender ? "性別："+top.gender : null]
+        .filter(Boolean)
+        .forEach(tag=>{
+          const el = document.createElement('span');
+          el.className = 'pill';
+          el.textContent = tag;
+          topTags.appendChild(el);
+        });
+    }
+
+    const runnerList = $('#runnerList');
+    runnerList.innerHTML = '';
+    runners.forEach(r => {
+      if (!r) return;
+      const row = document.createElement('div');
+      row.className = 'runner';
+      row.style.cursor = 'pointer'; 
+
+      row.innerHTML = `
+        <img src="${r.photo || 'https://placehold.co/120x120?text=T'}" alt="${r.name}" style="transition:transform 0.3s ease;" loading="lazy">
+        <div>
+          <div style="font-weight:600">${r.name}</div>
+          <div class="muted" style="font-size:13px">授課樂器：${r.instrument}</div>
+        </div>`;
+        row.onmouseover = () => row.querySelector('img').style.transform = 'scale(1.1)';
+      row.onmouseout  = () => row.querySelector('img').style.transform = 'scale(1)';
+      runnerList.appendChild(row);
+    });
+  }
+
+  // ========= 導航 =========
+  function next(){
+    if (!validateCurrentQuestion()) return; // 新增：檢查未填題目
+    const q = questions[current];
+    // 若是 fields 題，進一步保險：把當前畫面值寫回 answers[current]
+    if (q.fields) {
+      answers[current] = answers[current] || {};
+      q.fields.forEach(f => {
+        if (f.type === "radio") {
+          const checked = document.querySelector(`[name="${f.id}"]:checked`);
+          if (checked) answers[current][f.id] = checked.value;
+        } else {
+          const el = document.querySelector(`[data-field="${f.id}"]`);
+          if (el) answers[current][f.id] = (el.value || '').trim();
+        }
+      });
+    }
+
+
+
+  // --- 一般情況下：進入下一題 ---
+
+    if (current < total - 1){
+      current++;
+      renderQuestion();
+
+      // ✅ 如果進入最後一題（備註欄），自動更新按鈕文字
+      const nextQ = questions[current];
+      if (String(nextQ.id) === 'note_field') {
+        const nextBtn = document.getElementById('nextBtn');
+        nextBtn.textContent = '送出問卷';
+      }
+
+    } else {
+      renderResult();
+      showSection(2);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+  function prev(){ if (current > 0){ current--; renderQuestion(); } }
+  function resetAll(){
+    current = 0;
+    answers = questions.map(q => q.fields ? {} : (q.multiple ? [] : null));
+
+    // 清空「下一題」按鈕的所有事件與狀態，避免殘留上一輪的 onclick
+    const nextBtn = document.getElementById('nextBtn');
+    nextBtn.replaceWith(nextBtn.cloneNode(true)); 
+    const newNextBtn = document.getElementById('nextBtn');
+    newNextBtn.textContent = '下一題';
+    newNextBtn.disabled = false;
+    newNextBtn.onclick = next;
+
+    showSection(1);
+    renderQuestion();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // 清除所有提示泡泡
+    document.querySelectorAll('.chat-bubble').forEach(b => b.remove());
+
+  }
+
+  // ========= 綁定 =========
+  startQuizBtn.addEventListener('click', e => { e.preventDefault();  resetAll();
+  document.querySelector('#quizSection').scrollIntoView({ behavior: 'smooth' });  
+   });
+  nextBtn.addEventListener('click', next);
+  prevBtn.addEventListener('click', prev);
+  document.addEventListener('keydown', e => { if (step===1){ if (e.key==='ArrowRight') next(); if (e.key==='ArrowLeft') prev(); }});
+  const yearEl = $('#year'); if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+  document.addEventListener('click', (e)=>{ if (e.target && e.target.id === 'retryBtn') resetAll(); });
+
+  // ========= 送出到 Apps Script =========
+  const GS_ENDPOINT = 'https://script.google.com/macros/s/AKfycby3cnp_BC_PF0NTAm1qvMxzVSipKUa6HxpB2v7AfsgSnX6KmcrRvdWkKrGNn0bcj33kuQ/exec';
+
+  // 取得單題答案：複選→陣列(標籤文字)；單選→文字
+  function getAnswer(q, qi) {
+    if (q.fields) return null; 
+    if (q.multiple) return (answers[qi] || []).map(i => q.options[i]);
+    const i = answers[qi];
+    return (i != null ? q.options[i] : '');
+  }
+
+  function buildPayload() {
+    const ranking = computeScores();
+    const top = teachers.find(t => t.id === ranking[0]?.id);
+    const topText = top ? `${top.name}（${top.instrument}）` : '無';
+    const top3 = (ranking || []).slice(0,3)
+      .map((r,i)=>`${i+1}.${teachers.find(t=>t.id===r.id)?.name || r.id}(${r.score})`)
+      .join(' / ');
+    const match = `${topText}｜Top3：${top3}`;
+
+    const payload = { match };
+
+    const basic = BASIC_Q_INDEX >= 0 ? (answers[BASIC_Q_INDEX] || {}) : {};
+    payload.name    = basic.name    || '';
+    payload.gender  = basic.gender  || '';
+    payload.job     = basic.job     || '';
+    payload.contact = basic.contact || '';
+
+    const noteObj = NOTE_Q_INDEX >= 0 ? (answers[NOTE_Q_INDEX] || {}) : {};
+    payload.note = noteObj.note || '';
+
+    questions.forEach((q, idx) => {
+      if (q.fields) return;
+      payload[`q${q.id}`] = getAnswer(q, idx);
+    });
+
+    payload.instrument = getInstrumentLabel() || '';
+
+    return payload;
+  }
+
+</script>
+
+
+      <!-- Contact放頁尾 -->
+<footer id="contact" class="card" style="margin:28px auto; background-color: #1a1a1a; /* 自定義一個深色背景，與主頁面背景區隔 */">
+  <div style="max-width: 900px; width: 100%; padding: 30px 20px; text-align: center; margin: 0 auto;">
+    <p class="muted" style="margin-top:0; color: #aaa;">台南市東區東寧路西段22號｜(06)236-7528</p>
+
+    <div style="display:flex; gap:20px; flex-wrap:wrap; margin-top:20px; justify-content:center;">
+      <a href="https://www.instagram.com/room2music/" target="_blank" style="width:56px; height:56px; display:flex; justify-content:center; align-items:center; background-color: #333; border-radius:12px; transition:transform 0.2s; cursor:pointer;">
+        <img src="photo/instagram.png" alt="Instagram" style="width:48px; height:48px; object-fit:contain;">
+      </a>
+      <a href="https://www.facebook.com/ROOM2MUSIC/?locale=zh_TW" target="_blank" style="width:56px; height:56px; display:flex; justify-content:center; align-items:center; background-color: #333; border-radius:12px; transition:transform 0.2s; cursor:pointer;">
+        <img src="photo/facebook.png" alt="Facebook" style="width:48px; height:48px; object-fit:contain;">
+      </a>
+      <a href="https://maps.app.goo.gl/xkhWrudjteqcfzjs9" target="_blank" style="width:56px; height:56px; display:flex; justify-content:center; align-items:center; background-color: #333; border-radius:12px; transition:transform 0.2s; cursor:pointer;">
+        <img src="photo/googlemap.png" alt="Google Map" style="width:48px; height:48px; object-fit:contain;">
+      </a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
